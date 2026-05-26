@@ -68,6 +68,81 @@ const observer = new IntersectionObserver(
 
 aosElements.forEach(el => observer.observe(el));
 
+// === SCROLL-DRIVEN REELS ===
+(function () {
+  const section   = document.getElementById('reels');
+  const track     = document.getElementById('reels-track');
+  const slides    = track ? [...track.querySelectorAll('.reel-slide')] : [];
+  const dotsWrap  = document.getElementById('reels-dots');
+  const hint      = document.querySelector('.reels-hint');
+  if (!section || !slides.length) return;
+
+  const total = slides.length;
+
+  // Build dots
+  const dots = slides.map((_, i) => {
+    const d = document.createElement('button');
+    d.className = 'reel-dot' + (i === 0 ? ' active' : '');
+    d.setAttribute('aria-label', 'Reel ' + (i + 1));
+    d.addEventListener('click', () => scrollToReel(i));
+    dotsWrap.appendChild(d);
+    return d;
+  });
+
+  // Scroll to a specific reel by adjusting window scroll position
+  function scrollToReel(idx) {
+    const sectionTop  = section.offsetTop;
+    const scrollRange = section.offsetHeight - window.innerHeight;
+    const target = sectionTop + (idx / (total - 1)) * scrollRange;
+    window.scrollTo({ top: target, behavior: 'smooth' });
+  }
+
+  let activeIdx = -1;
+
+  function setActive(idx) {
+    if (idx === activeIdx) return;
+    activeIdx = idx;
+
+    slides.forEach((s, i) => {
+      const isActive = i === idx;
+      s.classList.toggle('active', isActive);
+      // All videos autoplay — just ensure active one is playing if browser paused it
+      const vid = s.querySelector('video');
+      if (vid.paused) vid.play().catch(() => {});
+    });
+
+    dots.forEach((d, i) => d.classList.toggle('active', i === idx));
+    if (hint) hint.classList.toggle('hidden', idx > 0);
+  }
+
+  function onScroll() {
+    const sectionTop  = section.getBoundingClientRect().top + window.scrollY;
+    const scrollRange = section.offsetHeight - window.innerHeight;
+    const scrolled    = window.scrollY - sectionTop;
+
+    // Only animate while inside the section
+    if (scrolled < 0 || scrolled > scrollRange) return;
+
+    const progress = scrolled / scrollRange; // 0 → 1
+
+    const slideW   = slides[0].offsetWidth + 32; // width + gap
+    const maxShift = (total - 1) * slideW;
+
+    track.style.transform = `translateX(-${progress * maxShift}px)`;
+
+    // Snap active index
+    const rawIdx = progress * (total - 1);
+    const idx    = Math.min(total - 1, Math.max(0, Math.round(rawIdx)));
+    setActive(idx);
+  }
+
+  // Initialise first slide as active
+  setActive(0);
+
+  window.addEventListener('scroll', onScroll, { passive: true });
+  window.addEventListener('resize', onScroll, { passive: true });
+})();
+
 // === PORTFOLIO FILTERS ===
 const filterBtns = document.querySelectorAll('.port-filter');
 const portItems  = document.querySelectorAll('.port-item');

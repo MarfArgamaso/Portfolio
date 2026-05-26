@@ -3,3 +3,18 @@ Thumbs.db
 *.log
 .env
 node_modules/
+
+# Local dev server
+serve.ps1
+
+# Old/archived files
+old portfolio/
+old portfolio-*.zip
+edits-*.zip
+edits/
+
+# Claude session data
+.claude/
+
+# Loose mockup files
+phone-screen-png-mockup-transparent-design.png
